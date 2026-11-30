@@ -8,5 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Package skeleton with service provider auto-discovery.
+- `EmbeddingProvider` contract with `mistral` and `fake` drivers, selected by
+  `AI_KIT_DRIVER`. Apps can register their own driver.
+- `ProviderException` for provider failures. It never exposes the API key.
 - Docker development environment (PHP and PostgreSQL with pgvector).
 - CI: Pint, PHPStan level 6, and PHPUnit on PHP 8.3/8.4 and Laravel 12/13.
