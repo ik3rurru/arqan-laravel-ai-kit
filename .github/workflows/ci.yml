@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Pint and PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: composer validate --strict
+      - run: composer update --prefer-dist --no-interaction --no-progress
+      - run: composer lint
+      - run: composer analyse
+
+  tests:
+    name: PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4']
+        laravel: ['12', '13']
+        include:
+          - laravel: '12'
+            testbench: '10'
+          - laravel: '13'
+            testbench: '11'
+    services:
+      db:
+        # Oldest supported PostgreSQL; docker-compose covers a recent one.
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_DB: ai_kit
+          POSTGRES_USER: ai_kit
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ai_kit"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      DB_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_pgsql
+          coverage: none
+      # Testbench majors map one to one to Laravel majors, so this pins the framework.
+      - run: composer require --dev "orchestra/testbench:^${{ matrix.testbench }}.0" --with-all-dependencies --prefer-dist --no-interaction --no-progress
+      - run: composer test

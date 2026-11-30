@@ -1,0 +1,33 @@
+# Package development environment. The host needs nothing but Docker:
+#   docker compose run --rm php composer install
+#   docker compose run --rm php composer check
+services:
+  php:
+    build:
+      dockerfile_inline: |
+        ARG PHP_VERSION
+        FROM php:$${PHP_VERSION}-cli
+        COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+        RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev \
+            && docker-php-ext-install pdo_pgsql && rm -rf /var/lib/apt/lists/*
+        RUN git config --system --add safe.directory /app
+        WORKDIR /app
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.3}
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # No volume on purpose: the test database is disposable.
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ai_kit
+      POSTGRES_USER: ai_kit
+      POSTGRES_PASSWORD: secret
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ai_kit"]
+      interval: 2s
+      retries: 30
