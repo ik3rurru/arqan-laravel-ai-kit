@@ -10,8 +10,8 @@ return [
     'driver' => env('AI_KIT_DRIVER', 'mistral'),
 
     /*
-    | Vector size. It must match what the driver returns, and it is fixed in the
-    | database once the migrations have run.
+    | Vector size. It must match what the model returns (1024 for mistral-embed),
+    | and the ai_kit_embeddings migration fixes it in the database.
     */
     'dimensions' => 1024,
 
@@ -30,9 +30,15 @@ return [
         'characters' => 40_000,
     ],
 
+    /*
+    | The default URL is Mistral's global endpoint, which does not commit to a
+    | location. To have requests processed in the EU, use
+    | https://api.eu.mistral.ai/v1 (Mistral charges extra for it).
+    */
     'mistral' => [
         'key' => env('AI_KIT_MISTRAL_KEY'),
-        'model' => 'mistral-embed',
+        'url' => env('AI_KIT_MISTRAL_URL', 'https://api.mistral.ai/v1'),
+        'model' => env('AI_KIT_MISTRAL_MODEL', 'mistral-embed'),
         'timeout' => 30,
     ],
 

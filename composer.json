@@ -2,7 +2,23 @@
     "name": "arqan/laravel-ai-kit",
     "description": "Add semantic search to an existing Laravel app, without touching its tables.",
     "type": "library",
+    "keywords": [
+        "laravel",
+        "ai",
+        "embeddings",
+        "semantic-search",
+        "vector-search",
+        "pgvector",
+        "postgresql",
+        "mistral"
+    ],
     "license": "MIT",
+    "authors": [
+        {
+            "name": "ik3rurru",
+            "homepage": "https://github.com/ik3rurru"
+        }
+    ],
     "require": {
         "php": "^8.3",
         "laravel/framework": "^12.47 || ^13.0"
