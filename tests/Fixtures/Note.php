@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $id
  * @property string $body
  * @property string $color
+ * @property-read float $similarity
  */
 class Note extends Model
 {

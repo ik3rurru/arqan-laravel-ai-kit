@@ -111,7 +111,13 @@ class Embedding extends Model
     private static function textOf(Model $model): string
     {
         // @phpstan-ignore method.notFound (declared by HasEmbeddings, and a trait is not a type)
-        return mb_substr(trim($model->toEmbeddingText()), 0, config()->integer('ai-kit.max_text_length'));
+        return self::prepare($model->toEmbeddingText());
+    }
+
+    /** Texts and search queries go through the same steps before reaching the provider. */
+    public static function prepare(string $text): string
+    {
+        return mb_substr(trim($text), 0, config()->integer('ai-kit.max_text_length'));
     }
 
     /**

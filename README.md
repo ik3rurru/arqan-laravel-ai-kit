@@ -4,8 +4,8 @@
 
 Add semantic search to an existing Laravel app, without touching its tables.
 
-> **Status: work in progress.** Embedding drivers and indexing work and are tested.
-> Searching is next, see the [roadmap](#roadmap). There is no tagged release yet.
+> **Status: work in progress.** Drivers, indexing and searching work and are tested.
+> See the [roadmap](#roadmap) for what is left. There is no tagged release yet.
 
 ## Requirements
 
@@ -15,19 +15,23 @@ Add semantic search to an existing Laravel app, without touching its tables.
 
 ## Example
 
-Turn text into vectors with the configured driver:
-
 ```php
-use Arqan\AiKit\Contracts\EmbeddingProvider;
-use Arqan\AiKit\Exceptions\ProviderException;
+class Note extends Model
+{
+    use HasEmbeddings;
 
-$provider = app(EmbeddingProvider::class);
-
-try {
-    [$angry, $happy] = $provider->embed(['The delivery is late again', 'Great service!']);
-} catch (ProviderException $e) {
-    report($e); // timeouts, rate limits and HTTP errors; never includes the API key
+    public function toEmbeddingText(): string
+    {
+        return $this->body;
+    }
 }
+
+$notes = Note::where('customer_id', $customer->id)
+    ->semanticSearch('angry customer')
+    ->take(10)
+    ->get();
+
+$notes->first()->similarity; // cosine similarity; 1 is identical
 ```
 
 ## Drivers
@@ -110,13 +114,37 @@ Good to know:
 - **Long texts** are cut at `max_text_length` characters (20,000 by default).
 - **Soft-deleted** records keep their vector, so restoring them is free.
 
+## Searching
+
+`semanticSearch()` is a query scope, so it combines with `where()`, other scopes,
+`paginate()`, `withTrashed()` and so on. Results come closest first.
+
+- It only returns records that have an embedding from the **current** driver and model.
+  After switching, it finds nothing until you run `ai-kit:index`.
+- A blank query returns nothing and does not call the provider.
+- There is no minimum similarity: the furthest records come last, but they do come.
+  Use `take()`, or filter the results by `similarity`.
+- Provider failures are thrown as `ProviderException`. It is safe to log: it never
+  contains the API key or the response body.
+- The search text and the vector are always sent to PostgreSQL as bound parameters.
+- The models must live in the same database connection as `ai_kit_embeddings`.
+
+**Performance.** Over 10,000 rows of random 1024-dimension vectors, on PostgreSQL 17 in
+Docker on a development machine and without counting the provider: 2 ms for the 10 closest, 2.5 ms
+with a condition that matches 1% of the rows, and 88 ms to return all 10,000 (medians).
+
+**PgBouncer.** Searching sets `hnsw.iterative_scan` for the database session, so that
+conditions do not drop results. In transaction pooling mode that setting may not reach
+the search; set it for the whole database instead:
+`ALTER DATABASE app SET hnsw.iterative_scan = 'strict_order'`.
+
 ## Roadmap
 
 **v0.1**
 
 - [x] Embedding drivers: `mistral`, `fake` and custom
 - [x] Background and bulk indexing, stored in a table of its own
-- [ ] `Note::semanticSearch('angry customer')`, combined with any Eloquent condition
+- [x] `Note::semanticSearch('angry customer')`, combined with any Eloquent condition
 - [ ] `ai-kit:install`
 - [ ] Demo CRM in Vue 3: keyword search and semantic search side by side
 
