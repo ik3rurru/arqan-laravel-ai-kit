@@ -15,6 +15,21 @@ return [
     */
     'dimensions' => 1024,
 
+    /*
+    | Longer texts are cut at this many characters, so that a single record
+    | cannot exceed the provider's input limit.
+    */
+    'max_text_length' => 20_000,
+
+    /*
+    | How much goes into each request to the provider. A batch closes as soon
+    | as it reaches either limit.
+    */
+    'batch' => [
+        'texts' => 64,
+        'characters' => 40_000,
+    ],
+
     'mistral' => [
         'key' => env('AI_KIT_MISTRAL_KEY'),
         'model' => 'mistral-embed',

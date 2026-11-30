@@ -2,6 +2,7 @@
 
 namespace Arqan\AiKit;
 
+use Arqan\AiKit\Console\IndexCommand;
 use Arqan\AiKit\Contracts\EmbeddingProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -19,5 +20,10 @@ class AiKitServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->publishes([__DIR__.'/../config/ai-kit.php' => config_path('ai-kit.php')], 'ai-kit-config');
+        $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'ai-kit-migrations');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([IndexCommand::class]);
+        }
     }
 }
