@@ -4,13 +4,71 @@
 
 Add semantic search to an existing Laravel app, without touching its tables.
 
-> **Status: work in progress.** v0.1 is under development and there is nothing to install yet.
+> **Status: work in progress.** Embedding drivers and indexing work and are tested.
+> Searching is next, see the [roadmap](#roadmap). There is no tagged release yet.
 
 ## Requirements
 
 - PHP 8.3 or later
 - Laravel 12.47 or later, or 13
 - PostgreSQL 15 or later with pgvector 0.8 or later
+
+## Example
+
+Turn text into vectors with the configured driver:
+
+```php
+use Arqan\AiKit\Contracts\EmbeddingProvider;
+use Arqan\AiKit\Exceptions\ProviderException;
+
+$provider = app(EmbeddingProvider::class);
+
+try {
+    [$angry, $happy] = $provider->embed(['The delivery is late again', 'Great service!']);
+} catch (ProviderException $e) {
+    report($e); // timeouts, rate limits and HTTP errors; never includes the API key
+}
+```
+
+## Drivers
+
+`AI_KIT_DRIVER` chooses where vectors come from. See [`.env.example`](.env.example)
+for every variable.
+
+| Driver | Network | Key | Good for |
+|---|---|---|---|
+| `mistral` (default) | Yes | `AI_KIT_MISTRAL_KEY` | Real semantic search |
+| `fake` | No | None | Tests, CI and trying the package out |
+
+**The `fake` driver does not understand meaning.** It hashes groups of three letters,
+so it is deterministic and scores texts by the wording they share: "delay" is close to
+"delays", but "angry" and "upset" are unrelated.
+
+A missing key is an error. The package never falls back to `fake` on its own, because
+that would silently fill your database with meaningless vectors.
+
+### Your own driver
+
+Implement `EmbeddingProvider` and register it, usually in `AppServiceProvider::boot()`:
+
+```php
+app(AiKitManager::class)->extend('ollama', fn ($app) => new OllamaProvider(/* ... */));
+```
+
+Then set `AI_KIT_DRIVER=ollama`. Inside that closure `$this` is the manager, as in
+every Laravel manager.
+
+### Where your data goes
+
+Only the text returned by `toEmbeddingText()`, and later the search queries, leave
+your server. With `mistral` they go to Mistral AI:
+
+- The default endpoint, `api.mistral.ai`, is global. Mistral
+  [does not commit to a location](https://docs.mistral.ai/inference/regional-inference) for it.
+- To have requests processed in the EU, set `AI_KIT_MISTRAL_URL=https://api.eu.mistral.ai/v1`.
+  Mistral charges extra for regional endpoints, and the models on offer vary by region,
+  so check that yours is available.
+- To send nothing at all, use `fake` or a driver of your own for a local model.
 
 ## Indexing models
 
@@ -43,13 +101,27 @@ Good to know:
   provider, and fails if the provider does.
 - **Mass updates** (`Note::where(...)->update(...)`) fire no model events. Run
   `ai-kit:index` afterwards. It only processes what changed.
-- **Switching drivers** makes every stored vector outdated. Run `ai-kit:index` again.
+- **Switching drivers or models** makes every stored vector outdated. Run
+  `ai-kit:index` again.
 - **Key types.** The table follows the morph key type of your app. With UUID keys,
   call `Schema::morphUsingUuids()` before migrating. One app cannot mix key types.
 - **Relations** used in `toEmbeddingText()` should be in the model's `$with`, so
   that bulk indexing does not run a query per record.
 - **Long texts** are cut at `max_text_length` characters (20,000 by default).
 - **Soft-deleted** records keep their vector, so restoring them is free.
+
+## Roadmap
+
+**v0.1**
+
+- [x] Embedding drivers: `mistral`, `fake` and custom
+- [x] Background and bulk indexing, stored in a table of its own
+- [ ] `Note::semanticSearch('angry customer')`, combined with any Eloquent condition
+- [ ] `ai-kit:install`
+- [ ] Demo CRM in Vue 3: keyword search and semantic search side by side
+
+**Later:** summaries and classification (v0.2), a copilot that cites its sources (v0.3),
+and copilot actions with confirmation (v0.4).
 
 ## Development
 

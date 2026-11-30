@@ -21,6 +21,7 @@ class AiKitManager extends Manager
         return new MistralEmbeddingProvider(
             $this->container->make(Factory::class),
             $this->config->get('ai-kit.mistral.key'),
+            $this->config->string('ai-kit.mistral.url'),
             $this->config->string('ai-kit.mistral.model'),
             $this->config->integer('ai-kit.dimensions'),
             $this->config->integer('ai-kit.mistral.timeout'),

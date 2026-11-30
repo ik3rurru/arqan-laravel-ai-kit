@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Package skeleton with service provider auto-discovery.
 - `EmbeddingProvider` contract with `mistral` and `fake` drivers, selected by
   `AI_KIT_DRIVER`. Apps can register their own driver.
+- Configurable Mistral endpoint and model (`AI_KIT_MISTRAL_URL`, `AI_KIT_MISTRAL_MODEL`),
+  which makes it possible to use the EU endpoint.
 - `ProviderException` for provider failures. It never exposes the API key.
 - `ai_kit_embeddings` polymorphic table with an HNSW cosine index.
 - `HasEmbeddings` trait: indexes a model in the background when its text changes.
