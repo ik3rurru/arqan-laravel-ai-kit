@@ -13,6 +13,23 @@ Add semantic search to an existing Laravel app, without touching its tables.
 - Laravel 12.47 or later, or 13
 - PostgreSQL 15 or later with pgvector 0.8 or later
 
+## Demo
+
+A small CRM with invented data that compares the keyword search most apps have with
+semantic search, side by side. It needs Docker and nothing else, not even an API key:
+
+```bash
+cd demo
+docker compose up   # then open http://localhost:8000
+```
+
+![The demo in simulated mode. The query "retrazos en las entregas", with a typo, finds nothing by keywords and several notes by similarity.](docs/demo.png)
+
+The interface and the notes are in Spanish. The screenshot shows **simulated mode**: the
+`fake` driver copes with the typo in "retrazos" (delays) because it compares spelling,
+but it does not understand meaning. For real semantic search, set `AI_KIT_DRIVER=mistral`
+and your key in `demo/.env`, then run `docker compose restart app`.
+
 ## Example
 
 ```php
@@ -146,7 +163,8 @@ the search; set it for the whole database instead:
 - [x] Background and bulk indexing, stored in a table of its own
 - [x] `Note::semanticSearch('angry customer')`, combined with any Eloquent condition
 - [ ] `ai-kit:install`
-- [ ] Demo CRM in Vue 3: keyword search and semantic search side by side
+- [x] Demo CRM in Vue 3: keyword search and semantic search side by side
+- [ ] Check relevance with real Mistral vectors
 
 **Later:** summaries and classification (v0.2), a copilot that cites its sources (v0.3),
 and copilot actions with confirmation (v0.4).

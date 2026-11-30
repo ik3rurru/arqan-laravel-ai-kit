@@ -18,5 +18,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `ai-kit:index` command: indexes existing records in batches, and can be resumed.
 - `semanticSearch()` query scope: orders models by meaning, with a `similarity`
   attribute, and combines with any Eloquent condition.
+- Demo CRM (Laravel, Inertia, Vue 3 and TypeScript) comparing both searches.
 - Docker development environment (PHP and PostgreSQL with pgvector).
 - CI: Pint, PHPStan level 6, and PHPUnit on PHP 8.3/8.4 and Laravel 12/13.
