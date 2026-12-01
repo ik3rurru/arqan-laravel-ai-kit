@@ -33,6 +33,19 @@ class MistralEmbeddingProviderTest extends TestCase
             && $request->data() === ['model' => 'mistral-embed', 'input' => ['first', 'second']]);
     }
 
+    public function test_the_endpoint_and_the_model_are_configurable(): void
+    {
+        config(['ai-kit.mistral.url' => 'https://api.eu.mistral.ai/v1/', 'ai-kit.mistral.model' => 'other-model']);
+        Http::fake(['*' => Http::response(['data' => [$this->item(0, [1, 0])]])]);
+
+        $this->provider()->embed(['text']);
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://api.eu.mistral.ai/v1/embeddings'
+            && $request['model'] === 'other-model');
+        // A different model is a different vector space; a different endpoint is not.
+        $this->assertSame('mistral:other-model', $this->provider()->model());
+    }
+
     public function test_vectors_follow_the_order_of_the_texts_and_not_of_the_response(): void
     {
         Http::fake(['*' => Http::response(['data' => [$this->item(1, [0, 1]), $this->item(0, [1, 0])]])]);

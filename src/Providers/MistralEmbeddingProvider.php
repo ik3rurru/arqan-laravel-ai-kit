@@ -10,11 +10,10 @@ use SensitiveParameter;
 
 class MistralEmbeddingProvider implements EmbeddingProvider
 {
-    private const URL = 'https://api.mistral.ai/v1/embeddings';
-
     public function __construct(
         private readonly Factory $http,
         #[SensitiveParameter] private readonly ?string $key,
+        private readonly string $url,
         private readonly string $model,
         private readonly int $dimensions,
         private readonly int $timeout,
@@ -35,7 +34,7 @@ class MistralEmbeddingProvider implements EmbeddingProvider
                 ->acceptJson()
                 ->timeout($this->timeout)
                 ->withoutRedirecting()
-                ->post(self::URL, [
+                ->post(rtrim($this->url, '/').'/embeddings', [
                     'model' => $this->model,
                     // Invalid UTF-8 cannot be encoded as JSON.
                     'input' => array_map(mb_scrub(...), array_values($texts)),
